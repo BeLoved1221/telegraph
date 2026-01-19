@@ -1,0 +1,114 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+  <meta charset="UTF-8" />
+  <title>Telegraph Online</title>
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+
+  <!-- Firebase -->
+  <script src="https://www.gstatic.com/firebasejs/9.23.0/firebase-app-compat.js"></script>
+  <script src="https://www.gstatic.com/firebasejs/9.23.0/firebase-firestore-compat.js"></script>
+
+  <style>
+    body {
+      font-family: Georgia, "Times New Roman", serif;
+      max-width: 700px;
+      margin: 40px auto;
+      padding: 0 16px;
+      background: #fff;
+      color: #000;
+    }
+    h1 { font-weight: normal; outline: none; }
+    #editor { outline: none; font-size: 18px; line-height: 1.6; }
+    img { max-width: 100%; display: block; margin: 24px auto; }
+    .toolbar {
+      position: fixed;
+      bottom: 20px;
+      right: 20px;
+      background: #000;
+      color: #fff;
+      padding: 10px 14px;
+      border-radius: 12px;
+      cursor: pointer;
+    }
+    .hidden { display: none; }
+  </style>
+</head>
+<body>
+
+<h1 id="title" contenteditable="true">Заголовок</h1>
+<div id="editor" contenteditable="true"><p>Начните писать…</p></div>
+<div id="toolbar" class="toolbar">+ Фото</div>
+<input type="file" id="fileInput" accept="image/*" hidden />
+
+<script>
+// 🔥 FIREBASE CONFIG — ВСТАВИ СВОЙ
+const firebaseConfig = {
+  apiKey: "AIzaSyBc75maqy_hvFXfnoTAdJPEnWRVXcK2y1E",
+  authDomain: "le-refuge-5242b.firebaseapp.com",
+  projectId: "le-refuge-5242b",
+  storageBucket: "le-refuge-5242b.firebasestorage.app",
+  messagingSenderId: "334843746487",
+  appId: "1:334843746487:web:2812eef715947f57135532",
+  measurementId: "G-21N8X5H3CS"
+};
+
+firebase.initializeApp(firebaseConfig);
+const db = firebase.firestore();
+const docRef = db.collection("pages").doc("main");
+
+// 🔐 OWNER TOKEN
+const OWNER_TOKEN = "caleb_picme";
+const params = new URLSearchParams(location.search);
+const canEdit = params.get("token") === OWNER_TOKEN;
+
+const title = document.getElementById("title");
+const editor = document.getElementById("editor");
+const toolbar = document.getElementById("toolbar");
+
+if (!canEdit) {
+  title.contentEditable = false;
+  editor.contentEditable = false;
+  toolbar.classList.add("hidden");
+}
+
+// 📡 LOAD
+async function load() {
+  const doc = await docRef.get();
+  if (!doc.exists) return;
+  const data = doc.data();
+  title.innerHTML = data.title;
+  editor.innerHTML = data.content;
+}
+
+// 💾 SAVE (только владелец)
+async function save() {
+  if (!canEdit) return;
+  await docRef.set({
+    title: title.innerHTML,
+    content: editor.innerHTML,
+    updated: Date.now()
+  });
+}
+
+editor.addEventListener("input", save);
+title.addEventListener("input", save);
+
+// 📷 IMAGE
+toolbar.onclick = () => fileInput.click();
+fileInput.onchange = e => {
+  const file = e.target.files[0];
+  const reader = new FileReader();
+  reader.onload = () => {
+    const img = document.createElement("img");
+    img.src = reader.result;
+    editor.appendChild(img);
+    save();
+  };
+  reader.readAsDataURL(file);
+};
+
+load();
+</script>
+</body>
+</html>
